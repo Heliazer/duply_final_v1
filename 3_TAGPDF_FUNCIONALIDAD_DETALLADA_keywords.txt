@@ -1,0 +1,371 @@
+================================================================================
+                    FUNCIONALIDAD DETALLADA DEL PROGRAMA
+           Log-to-PDF Metadata Synchronizer (Sincronizador de Metadatos PDF)
+================================================================================
+
+Autor: Federico AGC
+Fecha: 21 de Septiembre de 2025
+Versión: 2.0
+
+================================================================================
+1. DESCRIPCIÓN GENERAL DEL PROGRAMA
+================================================================================
+
+El "Log-to-PDF Metadata Synchronizer" es una herramienta de sincronización de
+metadatos que permite actualizar automáticamente las palabras clave (Keywords)
+de una biblioteca de archivos PDF basándose en clasificaciones temáticas
+previamente generadas por un sistema clasificador de PDFs.
+
+El programa funciona como un "post-procesador" que lee los resultados de
+clasificación almacenados en archivos de registro (.log) y los aplica
+directamente a los metadatos de los archivos PDF correspondientes, sin
+necesidad de volver a analizar el contenido de los documentos.
+
+================================================================================
+2. COMPONENTES PRINCIPALES DEL SISTEMA
+================================================================================
+
+2.1 VERSIÓN CLI (update_keywords.py)
+------------------------------------
+Herramienta de línea de comandos diseñada para procesamiento automático y
+en lotes.
+
+CARACTERÍSTICAS:
+- Ejecución no interactiva ideal para automatización
+- Procesamiento batch de múltiples archivos
+- Logging detallado de operaciones
+- Generación de reportes en formato JSON
+- Manejo robusto de errores
+
+COMPONENTES INTERNOS:
+* LogProcessor: Se encarga del análisis y extracción de datos de los logs
+* PDFMetadataUpdater: Maneja la actualización de metadatos PDF
+* Sistema de logging: Registra todas las operaciones y errores
+
+2.2 VERSIÓN INTERACTIVA (interactive_sync.py)
+---------------------------------------------
+Aplicación con interfaz de terminal que proporciona un menú completo de
+opciones para usuarios que prefieren control manual.
+
+CARACTERÍSTICAS:
+- Interfaz colorida y fácil de usar
+- Navegación por menús
+- Previsualización de operaciones
+- Estadísticas en tiempo real
+- Control granular de cada paso
+- Verificación de resultados
+- Gestión de archivos no procesados
+
+================================================================================
+3. FUNCIONALIDADES DETALLADAS
+================================================================================
+
+3.1 PROCESAMIENTO DE LOGS
+-------------------------
+
+FUNCIÓN: Extracción de clasificaciones temáticas desde archivos de registro
+
+PROCESO:
+1. Escanea directorio especificado buscando archivos "pdf_classifier_*.log"
+2. Analiza cada archivo usando patrones de expresiones regulares
+3. Extrae información estructurada: nombre de archivo + clasificación
+4. Consolida múltiples logs eliminando duplicados
+5. Filtra clasificaciones inválidas ("Sin Categorizar")
+
+PATRÓN DE EXTRACCIÓN:
+Busca secuencias del tipo:
+    "Clasificado: archivo.pdf"
+    "General: [Categoría Principal]"
+    "Subtema: [Subcategoría]"
+    "Específico: [Tema Específico]"
+
+RESULTADO: Diccionario consolidado con todas las clasificaciones válidas
+
+3.2 BÚSQUEDA DE ARCHIVOS PDF
+---------------------------
+
+FUNCIÓN: Localización de archivos PDF en la biblioteca
+
+PROCESO:
+1. Búsqueda exacta en directorio raíz
+2. Si no se encuentra, búsqueda recursiva en subdirectorios
+3. Manejo de estructuras de carpetas complejas
+4. Verificación de existencia y accesibilidad
+
+ALGORITMO:
+- Primero intenta ruta directa: [directorio_base]/[nombre_archivo]
+- Si falla, usa búsqueda recursiva con rglob()
+- Retorna la primera coincidencia encontrada
+
+3.3 ACTUALIZACIÓN DE METADATOS
+-----------------------------
+
+FUNCIÓN: Modificación de metadatos PDF preservando información existente
+
+PROCESO:
+1. Lectura del PDF original usando PyPDF2
+2. Extracción de metadatos existentes
+3. Construcción de nueva cadena de keywords
+4. Preservación de todos los metadatos originales
+5. Escritura del PDF actualizado
+
+FORMATO DE KEYWORDS:
+"[General], [Subtema], [Específico]"
+Ejemplo: "Tecnología, Inteligencia Artificial, Machine Learning"
+
+METADATOS PRESERVADOS:
+- Title (Título)
+- Author (Autor)
+- Subject (Asunto)
+- Creator (Creador)
+- Producer (Productor)
+- Keywords (actualizado)
+
+3.4 GENERACIÓN DE REPORTES
+-------------------------
+
+FUNCIÓN: Documentación completa de todas las operaciones realizadas
+
+TIPOS DE REPORTES:
+
+A) SUMMARY.JSON:
+   - Timestamp de la operación
+   - Total de clasificaciones procesadas
+   - Directorios utilizados
+   - Lista completa de clasificaciones con metadatos
+
+B) ERRORS.LOG:
+   - Registro cronológico de errores
+   - Archivos no encontrados
+   - Fallos de escritura
+   - Problemas de acceso
+
+C) UNPROCESSED_REPORT.JSON:
+   - Lista de archivos PDF sin clasificar
+   - Información de tamaño y ubicación
+   - Estadísticas de cobertura
+
+3.5 VERIFICACIÓN Y VALIDACIÓN
+-----------------------------
+
+FUNCIÓN: Confirmación de que las actualizaciones se aplicaron correctamente
+
+CAPACIDADES:
+- Verificación individual de archivos específicos
+- Validación masiva de biblioteca completa
+- Comparación contra summary.json
+- Detección de inconsistencias
+- Reportes de cobertura
+
+MÉTODOS DE VERIFICACIÓN:
+1. Lectura directa de metadatos PDF
+2. Comparación con clasificaciones esperadas
+3. Detección de archivos sin keywords
+4. Estadísticas de éxito/fallo
+
+================================================================================
+4. FUNCIONALIDADES ESPECÍFICAS DE LA VERSIÓN INTERACTIVA
+================================================================================
+
+4.1 CONFIGURACIÓN DE DIRECTORIOS
+--------------------------------
+- Configuración paso a paso de rutas
+- Validación de existencia de directorios
+- Valores por defecto sugeridos
+- Persistencia de configuración durante la sesión
+
+4.2 ESTADÍSTICAS DE LOGS
+-----------------------
+- Conteo de archivos de log encontrados
+- Análisis de tamaño de archivos
+- Información de fecha de modificación
+- Estadísticas de clasificaciones por archivo
+
+4.3 PREVISUALIZACIÓN DE CLASIFICACIONES
+--------------------------------------
+- Vista resumen por categorías temáticas
+- Navegación paginada de resultados
+- Detalles completos por archivo
+- Agrupación por tema general
+
+4.4 GESTIÓN DE ARCHIVOS NO PROCESADOS
+------------------------------------
+- Identificación automática de PDFs sin clasificar
+- Copia organizada a carpeta "No_procesados"
+- Preservación de estructura de directorios
+- Reportes detallados de operación
+
+4.5 LIMPIEZA DE ARCHIVOS TEMPORALES
+----------------------------------
+- Identificación de archivos de trabajo
+- Eliminación segura con confirmación
+- Información de espacio liberado
+
+4.6 VISUALIZACIÓN DE KEYWORDS
+-----------------------------
+- Mostrar keywords de primeros 10 PDFs
+- Navegación paginada por biblioteca
+- Información adicional de metadatos
+- Búsqueda recursiva opcional
+
+================================================================================
+5. FLUJO DE TRABAJO TÍPICO
+================================================================================
+
+5.1 FLUJO CLI (AUTOMATIZADO)
+---------------------------
+1. Ejecutar: python update_keywords.py --logs [ruta_logs] --pdfs [ruta_pdfs]
+2. El programa procesa automáticamente todos los logs
+3. Actualiza todos los PDFs encontrados
+4. Genera reportes finales
+5. Muestra estadísticas de la operación
+
+5.2 FLUJO INTERACTIVO (MANUAL)
+-----------------------------
+1. Ejecutar: python interactive_sync.py
+2. Configurar directorios de logs y PDFs
+3. Ver estadísticas de logs disponibles
+4. Previsualizar clasificaciones a aplicar
+5. Ejecutar sincronización con confirmación
+6. Verificar resultados
+7. Gestionar archivos no procesados (opcional)
+8. Limpiar archivos temporales (opcional)
+
+================================================================================
+6. CARACTERÍSTICAS TÉCNICAS
+================================================================================
+
+6.1 DEPENDENCIAS
+----------------
+- Python 3.6+
+- PyPDF2 >=3.0.0 (manipulación de PDFs)
+- Bibliotecas estándar: os, re, json, pathlib, logging, argparse, datetime
+
+6.2 COMPATIBILIDAD
+-----------------
+- Sistemas operativos: Windows, Linux, macOS
+- Archivos PDF: Todas las versiones compatibles con PyPDF2
+- Encodings: UTF-8 para soporte completo de caracteres especiales
+
+6.3 MANEJO DE ERRORES
+--------------------
+- Excepciones capturadas y registradas
+- Continuación de procesamiento tras errores individuales
+- Reportes detallados de fallos
+- Validación de inputs y rutas
+
+6.4 RENDIMIENTO
+--------------
+- Procesamiento secuencial optimizado
+- Búsqueda eficiente de archivos
+- Minimización de operaciones I/O
+- Progreso en tiempo real para operaciones largas
+
+================================================================================
+7. CASOS DE USO PRINCIPALES
+================================================================================
+
+7.1 BIBLIOTECAS PEQUEÑAS (< 100 PDFs)
+------------------------------------
+- Uso de versión interactiva recomendado
+- Previsualización completa antes de aplicar cambios
+- Verificación manual de resultados
+
+7.2 BIBLIOTECAS MEDIANAS (100-1000 PDFs)
+---------------------------------------
+- Versión interactiva para control
+- Uso de estadísticas para planificación
+- Verificación por lotes
+
+7.3 BIBLIOTECAS GRANDES (> 1000 PDFs)
+------------------------------------
+- Versión CLI para eficiencia
+- Procesamiento automatizado
+- Monitoreo via logs
+- Verificación por muestreo
+
+7.4 PROCESAMIENTO INCREMENTAL
+----------------------------
+- Adición de nuevos logs de clasificación
+- Actualización solo de archivos modificados
+- Mantenimiento de historial de operaciones
+
+================================================================================
+8. BENEFICIOS Y VENTAJAS
+================================================================================
+
+8.1 EFICIENCIA
+--------------
+- Evita re-análisis de contenido PDF
+- Procesamiento batch automatizado
+- Reutilización de clasificaciones existentes
+
+8.2 PRECISIÓN
+-------------
+- Aplicación exacta de clasificaciones previamente validadas
+- Preservación de metadatos existentes
+- Verificación de integridad
+
+8.3 FLEXIBILIDAD
+---------------
+- Dos interfaces: CLI y interactiva
+- Configuración adaptable
+- Soporte para estructuras de directorio complejas
+
+8.4 TRAZABILIDAD
+---------------
+- Logging completo de operaciones
+- Reportes detallados
+- Historial de cambios
+
+8.5 RECUPERACIÓN
+---------------
+- Identificación de archivos no procesados
+- Manejo robusto de errores
+- Posibilidad de re-ejecución segura
+
+================================================================================
+9. LIMITACIONES Y CONSIDERACIONES
+================================================================================
+
+9.1 DEPENDENCIAS DE FORMATO
+---------------------------
+- Requiere logs en formato específico del clasificador
+- Dependiente de estructura de nombres de archivo
+- Sensible a cambios en formato de log
+
+9.2 METADATOS PDF
+----------------
+- Solo actualiza campo Keywords
+- Requiere archivos PDF escribibles
+- No maneja PDFs protegidos por contraseña
+
+9.3 RENDIMIENTO
+--------------
+- Procesamiento secuencial (no paralelo)
+- Dependiente de velocidad I/O del sistema
+- Memoria proporcional al número de clasificaciones
+
+================================================================================
+10. EXTENSIBILIDAD FUTURA
+================================================================================
+
+10.1 MEJORAS POTENCIALES
+-----------------------
+- Procesamiento paralelo para bibliotecas grandes
+- Soporte para múltiples formatos de clasificación
+- Integración con bases de datos
+- API web para integración remota
+
+10.2 FUNCIONALIDADES ADICIONALES
+-------------------------------
+- Backup automático antes de modificaciones
+- Soporte para otros campos de metadatos
+- Validación de contenido vs clasificación
+- Integración con sistemas de gestión documental
+
+================================================================================
+
+Este programa representa una solución completa para la sincronización automatizada
+de metadatos PDF basada en clasificaciones temáticas, proporcionando tanto
+herramientas automatizadas como control manual según las necesidades del usuario.

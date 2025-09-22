@@ -1,0 +1,613 @@
+DESCRIPCIÓN FUNCIONAL - SISTEMA DE DETECCIÓN Y MANEJO DE DUPLICADOS
+=======================================================================
+Programa: PDF Classifier con Detección de Duplicados
+Versión: 6.0 CLI
+Fecha: 2025-09-21
+Autor: Generado por Claude Code
+
+ÍNDICE
+======
+1. RESUMEN EJECUTIVO
+2. ARQUITECTURA DEL SISTEMA DE DUPLICADOS
+3. COMPONENTES PRINCIPALES
+4. MÉTODOS DE DETECCIÓN
+5. FUNCIONALIDADES ESPECÍFICAS
+6. CASOS DE USO
+7. FLUJOS DE TRABAJO
+8. MANEJO DE ERRORES
+9. CONFIGURACIÓN Y PARÁMETROS
+10. INTEGRACIÓN CON CLASIFICACIÓN DE PDFs
+11. EJEMPLOS DE IMPLEMENTACIÓN
+
+1. RESUMEN EJECUTIVO
+===================
+
+El sistema de detección de duplicados es un módulo integral del clasificador de PDFs que permite identificar, gestionar y eliminar archivos duplicados utilizando múltiples técnicas de análisis. El sistema está diseñado para optimizar el almacenamiento, mejorar la eficiencia del procesamiento y garantizar la integridad de las clasificaciones de documentos.
+
+CAPACIDADES PRINCIPALES:
+- Detección de duplicados por hash de contenido (MD5/SHA256)
+- Detección por nombre de archivo (con opciones de sensibilidad)
+- Detección por tamaño de archivo
+- Método híbrido optimizado para grandes volúmenes
+- Comparación entre directorios
+- Integración automática en procesos de merge/combinación
+- Exportación de resultados en múltiples formatos
+
+2. ARQUITECTURA DEL SISTEMA DE DUPLICADOS
+=========================================
+
+El sistema está compuesto por dos módulos principales:
+
+2.1 MÓDULO DUPLICATE_DETECTOR (duplicate_detector.py)
+- Clase principal: DuplicateDetector
+- Funciones de conveniencia para uso rápido
+- Compatibilidad con sistemas existentes
+
+2.2 INTEGRACIÓN EN PDF_CLASSIFIER (pdf_classifier.py)
+- Método merge_classifications() con detección automática
+- Funcionalidad merge_classifications_detect_duplicates()
+- Integración transparente en flujos de trabajo
+
+3. COMPONENTES PRINCIPALES
+==========================
+
+3.1 CLASE DuplicateDetector
+---------------------------
+PROPÓSITO: Clase principal para todas las operaciones de detección de duplicados.
+
+INICIALIZACIÓN:
+```python
+DuplicateDetector(hash_method='md5', chunk_size=8192)
+```
+
+PARÁMETROS DE CONFIGURACIÓN:
+- hash_method: 'md5' o 'sha256' (método de hash para verificación de contenido)
+- chunk_size: Tamaño del buffer para lectura de archivos (8192 bytes por defecto)
+
+3.2 MÉTODOS DE DETECCIÓN DISPONIBLES
+------------------------------------
+
+a) find_duplicates_by_hash()
+   - Detección más precisa basada en contenido
+   - Calcula hash completo de cada archivo
+   - Garantiza que archivos son idénticos bit a bit
+   - Soporte para filtrado por extensiones
+   - Búsqueda recursiva opcional
+
+b) find_duplicates_by_name()
+   - Detección rápida basada en nombres
+   - Opciones de sensibilidad a mayúsculas/minúsculas
+   - Útil para identificar archivos renombrados
+   - Búsqueda recursiva opcional
+
+c) find_duplicates_by_size()
+   - Detección inicial por tamaño de archivo
+   - Muy rápida pero menos precisa
+   - Útil como filtro preliminar
+   - Identifica candidatos potenciales
+
+d) find_duplicates_hybrid()
+   - Método optimizado que combina tamaño + hash
+   - Dos fases: filtrado por tamaño, luego verificación por hash
+   - Más eficiente para grandes volúmenes de datos
+   - Recomendado para uso general
+
+4. MÉTODOS DE DETECCIÓN
+=======================
+
+4.1 DETECCIÓN POR HASH DE CONTENIDO
+-----------------------------------
+ALGORITMO:
+1. Lee archivo en chunks de tamaño configurable
+2. Calcula hash MD5 o SHA256 del contenido completo
+3. Agrupa archivos por hash idéntico
+4. Retorna grupos donde cada grupo son archivos idénticos
+
+VENTAJAS:
+- 100% precisión en detección de contenido idéntico
+- Detecta archivos renombrados
+- Independiente de metadatos de archivo
+
+DESVENTAJAS:
+- Consume más tiempo computacional
+- Requiere lectura completa de archivos
+- Mayor uso de CPU
+
+CASO DE USO TÍPICO:
+- Verificación definitiva de duplicados
+- Antes de eliminar archivos
+- Auditorías de integridad
+
+4.2 DETECCIÓN POR NOMBRE DE ARCHIVO
+-----------------------------------
+ALGORITMO:
+1. Extrae nombre de archivo sin ruta
+2. Aplica normalización (mayúsculas/minúsculas)
+3. Agrupa archivos por nombre idéntico
+4. Retorna grupos de archivos con mismo nombre
+
+CONFIGURACIÓN:
+- case_sensitive: Controla sensibilidad a mayúsculas
+- recursive: Búsqueda en subdirectorios
+
+VENTAJAS:
+- Muy rápida (no lee contenido de archivos)
+- Útil para detectar copias obvias
+- Mínimo uso de recursos
+
+DESVENTAJAS:
+- No verifica contenido real
+- Puede dar falsos positivos
+- No detecta archivos renombrados
+
+4.3 DETECCIÓN POR TAMAÑO DE ARCHIVO
+-----------------------------------
+ALGORITMO:
+1. Lee metadatos de archivo (stat)
+2. Agrupa archivos por tamaño en bytes
+3. Identifica grupos con múltiples archivos
+4. Retorna candidatos potenciales
+
+VENTAJAS:
+- Extremadamente rápida
+- No requiere lectura de contenido
+- Excelente como filtro preliminar
+
+DESVENTAJAS:
+- Alta probabilidad de falsos positivos
+- Archivos diferentes pueden tener mismo tamaño
+- Requiere verificación adicional
+
+4.4 MÉTODO HÍBRIDO (RECOMENDADO)
+--------------------------------
+ALGORITMO OPTIMIZADO:
+1. FASE 1: Filtrado por tamaño de archivo
+   - Identifica archivos con tamaños duplicados
+   - Descarta archivos con tamaños únicos
+   - Reduce significativamente el conjunto de candidatos
+
+2. FASE 2: Verificación por hash
+   - Calcula hash solo para archivos candidatos
+   - Verifica duplicados reales por contenido
+   - Elimina falsos positivos del filtrado por tamaño
+
+VENTAJAS:
+- Balance óptimo entre velocidad y precisión
+- Reduce drásticamente cálculos de hash innecesarios
+- Escalable para grandes volúmenes
+- Precisión del 100% en resultados finales
+
+CASOS DE USO:
+- Análisis de directorios grandes
+- Procesos automatizados
+- Uso general recomendado
+
+5. FUNCIONALIDADES ESPECÍFICAS
+===============================
+
+5.1 COMPARACIÓN ENTRE DIRECTORIOS
+----------------------------------
+FUNCIÓN: compare_directories()
+
+PROPÓSITO:
+Identifica archivos duplicados entre dos directorios diferentes.
+
+PARÁMETROS:
+- dir1: Primer directorio
+- dir2: Segundo directorio
+- method: Método de comparación ('hash', 'name', 'size')
+
+RESULTADO:
+- Archivos únicos en cada directorio
+- Archivos comunes entre directorios
+- Estadísticas detalladas de la comparación
+
+APLICACIONES:
+- Sincronización de directorios
+- Procesos de merge/combinación
+- Auditorías de contenido
+
+5.2 ESTADÍSTICAS Y ANÁLISIS
+---------------------------
+FUNCIÓN: get_duplicate_stats()
+
+MÉTRICAS CALCULADAS:
+- total_duplicate_groups: Número de grupos de duplicados
+- total_duplicate_files: Total de archivos duplicados
+- wasted_files: Archivos que se podrían eliminar
+- total_size_bytes: Espacio total ocupado por duplicados
+- wasted_size_bytes: Espacio desperdiciado
+- wasted_size_mb/gb: Conversiones de unidades
+
+PROPÓSITO:
+- Análisis de impacto de duplicados
+- Planificación de limpieza
+- Reportes de optimización
+
+5.3 EXPORTACIÓN DE RESULTADOS
+-----------------------------
+FUNCIÓN: export_results()
+
+FORMATOS SOPORTADOS:
+a) JSON:
+   - Estructura completa con metadatos
+   - Timestamp de análisis
+   - Método utilizado
+   - Estadísticas incluidas
+   - Fácil para procesamiento automatizado
+
+b) CSV:
+   - Formato tabular para análisis en spreadsheets
+   - Columnas: Grupo, Hash/ID, Archivo, Tamaño, Timestamp
+   - Compatible con Excel y herramientas de análisis
+
+METADATOS INCLUIDOS:
+- Fecha y hora del análisis
+- Método de detección utilizado
+- Estadísticas de resumen
+- Información de configuración
+
+6. CASOS DE USO
+===============
+
+6.1 LIMPIEZA DE DIRECTORIOS
+---------------------------
+ESCENARIO: Eliminar archivos duplicados para liberar espacio
+
+FLUJO:
+1. Ejecutar detección híbrida en directorio objetivo
+2. Revisar estadísticas de espacio desperdiciado
+3. Analizar grupos de duplicados
+4. Eliminar archivos redundantes (mantener uno por grupo)
+5. Verificar resultados
+
+CÓDIGO EJEMPLO:
+```python
+detector = DuplicateDetector()
+duplicados = detector.find_duplicates_hybrid('/mi/directorio')
+stats = detector.get_duplicate_stats(duplicados)
+print(f"Se pueden liberar {stats['wasted_size_gb']} GB")
+```
+
+6.2 MERGE DE DIRECTORIOS CON DETECCIÓN AUTOMÁTICA
+-------------------------------------------------
+ESCENARIO: Combinar dos colecciones de PDFs evitando duplicados
+
+FLUJO:
+1. Sistema detecta automáticamente duplicados por nombre
+2. Mantiene archivos del primer directorio en caso de conflicto
+3. Genera clasificación combinada sin duplicados
+4. Opcionalmente organiza archivos por categorías
+5. Genera reportes de merge
+
+INTEGRACIÓN AUTOMÁTICA:
+- Transparente durante el proceso de merge
+- No requiere intervención manual
+- Logging detallado de duplicados encontrados
+
+6.3 AUDITORÍA DE INTEGRIDAD
+---------------------------
+ESCENARIO: Verificar integridad de archivos tras migración
+
+FLUJO:
+1. Comparar directorio origen vs destino
+2. Verificar que todos los archivos se copiaron
+3. Identificar archivos faltantes o corruptos
+4. Generar reporte de inconsistencias
+
+6.4 SINCRONIZACIÓN DE COLECCIONES
+---------------------------------
+ESCENARIO: Mantener dos colecciones sincronizadas
+
+FLUJO:
+1. Comparar ambas colecciones regularmente
+2. Identificar archivos únicos en cada una
+3. Sincronizar diferencias
+4. Mantener log de cambios
+
+7. FLUJOS DE TRABAJO
+====================
+
+7.1 FLUJO BÁSICO DE DETECCIÓN
+-----------------------------
+```
+INICIO
+  ↓
+[Configurar DuplicateDetector]
+  ↓
+[Seleccionar método de detección]
+  ↓
+[Ejecutar análisis en directorio]
+  ↓
+[Procesar resultados]
+  ↓
+[Generar estadísticas]
+  ↓
+[Exportar resultados]
+  ↓
+FIN
+```
+
+7.2 FLUJO DE MERGE CON DETECCIÓN AUTOMÁTICA
+-------------------------------------------
+```
+INICIO Merge
+  ↓
+[Verificar directorios de entrada]
+  ↓
+[Cargar/Generar clasificaciones]
+  ↓
+[Detección automática de duplicados por nombre]
+  ↓
+[Combinar resultados únicos]
+  ↓
+[Mantener archivos del primer directorio en conflictos]
+  ↓
+[Generar archivos de salida]
+  ↓
+[Organización opcional por categorías]
+  ↓
+[Reporte final con estadísticas]
+  ↓
+FIN
+```
+
+7.3 FLUJO DE COMPARACIÓN ENTRE DIRECTORIOS
+------------------------------------------
+```
+INICIO Comparación
+  ↓
+[Validar directorios de entrada]
+  ↓
+[Seleccionar método de comparación]
+  ↓
+[Analizar directorio 1]
+  ↓
+[Analizar directorio 2]
+  ↓
+[Calcular intersecciones]
+  ↓
+[Generar estadísticas comparativas]
+  ↓
+[Reportar archivos únicos y comunes]
+  ↓
+FIN
+```
+
+8. MANEJO DE ERRORES
+====================
+
+8.1 ERRORES DE ACCESO A ARCHIVOS
+--------------------------------
+SITUACIONES:
+- Archivos sin permisos de lectura
+- Archivos en uso por otras aplicaciones
+- Archivos corruptos o inaccesibles
+
+ESTRATEGIA:
+- Logging detallado de errores
+- Continuación del procesamiento
+- Reporte de archivos problemáticos
+- Estadísticas de archivos omitidos
+
+8.2 ERRORES DE DIRECTORIO
+-------------------------
+SITUACIONES:
+- Directorios inexistentes
+- Rutas inválidas
+- Permisos insuficientes
+
+ESTRATEGIA:
+- Validación previa de rutas
+- Mensajes de error descriptivos
+- Sugerencias de corrección
+- Terminación controlada
+
+8.3 ERRORES DE MEMORIA Y RENDIMIENTO
+------------------------------------
+SITUACIONES:
+- Directorios con millones de archivos
+- Archivos muy grandes
+- Memoria insuficiente
+
+ESTRATEGIA:
+- Procesamiento en chunks
+- Liberación de memoria
+- Límites configurables
+- Monitoreo de progreso
+
+9. CONFIGURACIÓN Y PARÁMETROS
+=============================
+
+9.1 PARÁMETROS DE LA CLASE DUPLICATEDETECTOR
+--------------------------------------------
+```python
+DuplicateDetector(
+    hash_method='md5',      # 'md5' o 'sha256'
+    chunk_size=8192         # Bytes por chunk de lectura
+)
+```
+
+9.2 PARÁMETROS DE MÉTODOS DE DETECCIÓN
+--------------------------------------
+
+find_duplicates_by_hash():
+- directory: Directorio a analizar
+- file_extensions: Lista de extensiones a incluir (ej: ['.pdf'])
+- recursive: Búsqueda recursiva (default: True)
+
+find_duplicates_by_name():
+- directory: Directorio a analizar
+- case_sensitive: Sensibilidad a mayúsculas (default: False)
+- recursive: Búsqueda recursiva (default: True)
+
+find_duplicates_by_size():
+- directory: Directorio a analizar
+- recursive: Búsqueda recursiva (default: True)
+
+9.3 CONFIGURACIÓN DE LOGGING
+----------------------------
+NIVELES:
+- INFO: Progreso general
+- WARNING: Archivos problemáticos
+- ERROR: Errores críticos
+
+FORMATO:
+```
+timestamp - nombre_logger - nivel - mensaje
+```
+
+10. INTEGRACIÓN CON CLASIFICACIÓN DE PDFs
+=========================================
+
+10.1 DETECCIÓN AUTOMÁTICA EN MERGE
+----------------------------------
+El sistema se integra automáticamente en el proceso de merge de clasificaciones:
+
+FUNCIONALIDAD:
+- Detección transparente durante merge_classifications()
+- Priorización del primer directorio en caso de duplicados
+- Logging detallado de conflictos
+- Estadísticas incluidas en reporte final
+
+ALGORITMO:
+1. Cargar clasificaciones de ambos directorios
+2. Crear conjunto de archivos procesados
+3. Procesar primer directorio completamente
+4. Procesar segundo directorio omitiendo duplicados
+5. Generar reportes con estadísticas de duplicados
+
+10.2 FUNCIÓN DE COMPATIBILIDAD
+-----------------------------
+merge_classifications_detect_duplicates():
+- Función específica para compatibilidad con código existente
+- Interfaz simplificada para detección en merge
+- Soporte para métodos 'name' y 'hash'
+- Retorna conjunto de archivos duplicados
+
+11. EJEMPLOS DE IMPLEMENTACIÓN
+==============================
+
+11.1 USO BÁSICO - DETECCIÓN SIMPLE
+----------------------------------
+```python
+from duplicate_detector import DuplicateDetector
+
+# Crear detector
+detector = DuplicateDetector(hash_method='md5')
+
+# Buscar duplicados por hash
+duplicados = detector.find_duplicates_by_hash(
+    '/mi/directorio',
+    file_extensions=['.pdf'],
+    recursive=True
+)
+
+# Mostrar resultados
+for hash_val, archivos in duplicados.items():
+    print(f"Grupo duplicado (Hash: {hash_val[:8]}):")
+    for archivo in archivos:
+        print(f"  - {archivo}")
+
+# Obtener estadísticas
+stats = detector.get_duplicate_stats(duplicados)
+print(f"Espacio desperdiciado: {stats['wasted_size_mb']} MB")
+```
+
+11.2 USO AVANZADO - FUNCIÓN RÁPIDA
+----------------------------------
+```python
+from duplicate_detector import quick_duplicate_scan
+
+# Escaneo rápido con método híbrido
+resultado = quick_duplicate_scan(
+    '/mi/directorio',
+    method='hybrid',
+    file_extensions=['.pdf', '.doc']
+)
+
+print(f"Método usado: {resultado['method_used']}")
+print(f"Grupos encontrados: {resultado['stats']['total_duplicate_groups']}")
+print(f"Espacio recuperable: {resultado['stats']['wasted_size_gb']} GB")
+
+# Los duplicados están en resultado['duplicates']
+```
+
+11.3 COMPARACIÓN ENTRE DIRECTORIOS
+----------------------------------
+```python
+from duplicate_detector import DuplicateDetector
+
+detector = DuplicateDetector()
+
+# Comparar dos directorios
+resultado = detector.compare_directories(
+    '/directorio1',
+    '/directorio2',
+    method='hash'
+)
+
+print("Estadísticas de comparación:")
+print(f"  Únicos en dir1: {resultado['stats']['unique_dir1']}")
+print(f"  Únicos en dir2: {resultado['stats']['unique_dir2']}")
+print(f"  Archivos comunes: {resultado['stats']['common_items']}")
+
+# Procesar duplicados entre directorios
+for hash_val, info in resultado['duplicates'].items():
+    print(f"Archivo duplicado entre directorios:")
+    print(f"  Dir1: {info['dir1_files']}")
+    print(f"  Dir2: {info['dir2_files']}")
+```
+
+11.4 EXPORTACIÓN DE RESULTADOS
+------------------------------
+```python
+from duplicate_detector import DuplicateDetector
+
+detector = DuplicateDetector()
+duplicados = detector.find_duplicates_hybrid('/mi/directorio')
+
+# Exportar a JSON
+detector.export_results(
+    duplicados,
+    'duplicados_resultado.json',
+    format='json'
+)
+
+# Exportar a CSV
+detector.export_results(
+    duplicados,
+    'duplicados_resultado.csv',
+    format='csv'
+)
+```
+
+11.5 INTEGRACIÓN EN PROCESO DE MERGE
+------------------------------------
+```python
+from pdf_classifier import PDFClassifier
+
+# Merge automático con detección de duplicados
+stats = PDFClassifier.merge_classifications(
+    '/directorio1',
+    '/directorio2',
+    output_dir='resultado_combinado',
+    organize_files=True
+)
+
+print(f"Duplicados encontrados: {stats['duplicados_encontrados']}")
+print(f"Total archivos únicos: {stats['total_final']}")
+
+# La detección de duplicados es automática y transparente
+```
+
+CONCLUSIÓN
+==========
+
+El sistema de detección de duplicados proporciona una solución completa y flexible para la gestión de archivos duplicados en el contexto de clasificación de PDFs. Su diseño modular permite desde uso simple hasta integración avanzada en flujos de trabajo complejos, manteniendo siempre un balance entre rendimiento y precisión.
+
+Las múltiples técnicas de detección disponibles permiten adaptar la solución a diferentes necesidades, desde verificaciones rápidas hasta auditorías exhaustivas de integridad. La integración automática con el sistema de clasificación garantiza operaciones transparentes y confiables.
+
+=======================================================================
+FIN DEL DOCUMENTO - DESCRIPCIÓN FUNCIONAL SISTEMA DE DUPLICADOS
+=======================================================================

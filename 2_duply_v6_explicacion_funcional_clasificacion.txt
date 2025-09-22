@@ -1,0 +1,288 @@
+EXPLICACIÓN FUNCIONAL DEL CLASIFICADOR DE PDFs
+=====================================================
+
+DESCRIPCIÓN GENERAL
+==================
+Este programa es un clasificador inteligente de documentos PDF que utiliza la API de Google Gemini
+para categorizar automáticamente archivos según su contenido. El sistema puede procesar documentos
+en lotes, organizarlos por categorías y combinar clasificaciones de múltiples fuentes.
+
+CARACTERÍSTICAS PRINCIPALES
+===========================
+
+1. CLASIFICACIÓN AUTOMÁTICA
+---------------------------
+- Analiza el contenido textual de archivos PDF
+- Genera clasificaciones jerárquicas de 3 niveles:
+  * Tema general (ej: Ciencias, Tecnología, Literatura)
+  * Subtema (ej: Matemáticas, Programación, Novela)
+  * Tema específico (ej: Cálculo Diferencial, Python, Ciencia Ficción)
+- Asigna nivel de confianza y palabras clave
+- Procesa hasta las primeras 5 páginas y 10,000 caracteres por PDF
+
+2. PROCESAMIENTO EN LOTES
+-------------------------
+- Procesa múltiples PDFs simultáneamente (lotes configurables de 3-7 archivos)
+- Optimiza el uso de la API agrupando documentos similares
+- Manejo robusto de errores para continuar procesamiento aunque fallen archivos individuales
+
+3. ORGANIZACIÓN AUTOMÁTICA
+--------------------------
+- Crea estructura de carpetas basada en la clasificación
+- Copia automáticamente los PDFs a sus carpetas correspondientes
+- Archivos no clasificables van a carpeta "no_clasificados"
+- Mantiene archivos originales intactos
+
+4. SISTEMA DE MÚLTIPLES API KEYS
+--------------------------------
+- Configuración de hasta 3 API keys de Google Gemini
+- Rotación automática SOLO cuando se agota la cuota de una API (error 429)
+- Continúa procesamiento sin interrupción al cambiar de API
+- NO rota para otros tipos de errores (mantiene estabilidad)
+
+5. COMBINACIÓN DE CLASIFICACIONES
+---------------------------------
+- Funcionalidad para combinar clasificaciones de 2 directorios diferentes
+- Detecta y elimina documentos duplicados automáticamente
+- Puede trabajar con:
+  * Directorios que ya tienen archivos JSON de clasificación
+  * Directorios organizados por carpetas (extrae clasificación de la estructura)
+- Genera resultado unificado sin duplicar categorías
+
+6. MÚLTIPLES FORMATOS DE SALIDA
+-------------------------------
+- Archivos JSON con metadatos completos y timestamps
+- Archivos CSV para análisis en hojas de cálculo
+- Logs detallados de todo el proceso (general y específicos de API)
+- Resúmenes estadísticos de resultados
+
+INTERFACES DE USUARIO
+=====================
+
+1. MENÚ INTERACTIVO (menu_interactivo.py)
+-----------------------------------------
+- Interfaz colorida con la librería Rich
+- 8 opciones principales:
+  1. Seleccionar carpeta de PDFs
+  2. Clasificar PDFs únicamente
+  3. Clasificar y organizar automáticamente (recomendado)
+  4. Recolectar PDFs recursivamente
+  5. Ver resultados anteriores
+  6. Configuración avanzada
+  7. Ayuda y ejemplos
+  8. Combinar clasificaciones (NUEVA FUNCIONALIDAD)
+- Barras de progreso y feedback visual
+- Detección automática de configuración
+
+2. LÍNEA DE COMANDOS (pdf_classifier.py)
+----------------------------------------
+- Uso directo: python pdf_classifier.py /ruta/carpeta --batch-size 5
+- Parámetros configurables para batch size y directorio de salida
+- Ideal para automatización y scripts
+
+3. UTILIDAD DE COMBINACIÓN (merge_clasificaciones.py)
+-----------------------------------------------------
+- Script independiente para combinar clasificaciones
+- Uso: python merge_clasificaciones.py dir1/ dir2/ --output combined/
+- Opciones para organizar o solo combinar datos
+
+CONFIGURACIÓN DEL SISTEMA
+=========================
+
+ARCHIVO .env
+-----------
+El sistema requiere configuración de API keys en el archivo .env:
+
+PRIMERA_API_GOOGLE_API_KEY1=tu_primera_api_key_aqui
+SEGUNDA_API_GOOGLE_API_KEY2=tu_segunda_api_key_aqui
+TERCERA_API_GOOGLE_API_KEY3=tu_tercera_api_key_aqui
+
+DEPENDENCIAS
+-----------
+Mínimas (requirements-minimal.txt):
+- google-generativeai>=0.3.0
+- PyMuPDF>=1.23.0
+- python-dotenv>=1.0.0
+
+Completas (requisitos.txt):
+- Todas las anteriores +
+- colorama>=0.4.6
+- rich>=13.0.0
+
+FLUJO DE TRABAJO TÍPICO
+=======================
+
+ESCENARIO 1: CLASIFICACIÓN SIMPLE
+---------------------------------
+1. Colocar PDFs en una carpeta
+2. Ejecutar el menú interactivo
+3. Seleccionar opción 1 (elegir carpeta)
+4. Seleccionar opción 3 (clasificar y organizar)
+5. El sistema:
+   - Analiza cada PDF con IA
+   - Crea carpetas por categoría
+   - Copia archivos a sus categorías
+   - Genera reportes JSON/CSV
+
+ESCENARIO 2: BIBLIOTECA DISPERSA
+--------------------------------
+1. Ejecutar opción 4 (recolección recursiva)
+2. Indicar carpeta raíz con subcarpetas
+3. El sistema recolecta todos los PDFs en una carpeta única
+4. Proceder con clasificación normal
+
+ESCENARIO 3: COMBINAR BIBLIOTECAS
+---------------------------------
+1. Tener dos directorios con clasificaciones o PDFs organizados
+2. Ejecutar opción 8 (combinar clasificaciones)
+3. El sistema:
+   - Extrae clasificaciones de ambos directorios
+   - Elimina duplicados basándose en nombres de archivo
+   - Genera biblioteca combinada organizada
+   - Mantiene registros de fuentes originales
+
+MANEJO DE ERRORES Y ROBUSTEZ
+============================
+
+ROTACIÓN INTELIGENTE DE APIs
+----------------------------
+- Detecta específicamente errores de cuota agotada (429)
+- Rota solo cuando es necesario
+- Mantiene logs de qué API se está usando
+- Configuración automática del modelo con nueva API
+
+TOLERANCIA A FALLOS
+-------------------
+- Continúa procesamiento aunque fallen archivos individuales
+- Reporta errores detallados en logs
+- Mantiene estadísticas de éxito/fallo
+- Archivos problemáticos van a carpeta especial
+
+DETECCIÓN DE DUPLICADOS
+----------------------
+- Basada en nombres de archivo (no contenido)
+- Prioriza primer directorio en caso de conflicto
+- Reporta cantidad de duplicados encontrados
+- Mantiene registro de fuentes originales
+
+ESTRUCTURA DE ARCHIVOS GENERADOS
+================================
+
+REPORTES JSON
+------------
+- clasificacion_YYYYMMDD_HHMMSS.json: Clasificación completa
+- dir1_nombre_timestamp.json: Clasificaciones del primer directorio
+- dir2_nombre_timestamp.json: Clasificaciones del segundo directorio
+- merged_clasificaciones_timestamp.json: Resultado combinado
+
+REPORTES CSV
+-----------
+- Misma información en formato tabular
+- Compatible con Excel y herramientas de análisis
+- Campos: documento, archivo, tema_general, subtema, tema_especifico, confianza, palabras_clave
+
+LOGS DETALLADOS
+--------------
+- pdf_classifier_YYYYMMDD_HHMMSS.log: Log general del proceso
+- api_requests_YYYYMMDD_HHMMSS.log: Log específico de requests a la API
+- Información de debugging para resolver problemas
+
+ORGANIZACIÓN DE CARPETAS
+------------------------
+- organized_timestamp/: Carpeta principal organizada
+- [Categoria]/: Carpetas por tema (ej: Matematicas/, Ciencias/, etc.)
+- no_clasificados/: Archivos que no se pudieron clasificar
+- ubicaciones_originales.json: Mapeo de ubicaciones originales (para recolección recursiva)
+
+CASOS DE USO RECOMENDADOS
+=========================
+
+PARA INVESTIGADORES
+------------------
+- Organizar bibliotecas académicas por disciplina
+- Combinar colecciones de diferentes fuentes
+- Análisis estadístico de distribución temática
+
+PARA ESTUDIANTES
+---------------
+- Organizar material de estudio por materias
+- Búsqueda eficiente de documentos específicos
+- Preparación de bibliotecas temáticas
+
+PARA BIBLIOTECAS DIGITALES
+--------------------------
+- Catalogación automática de nuevos documentos
+- Migración y reorganización de colecciones existentes
+- Mantenimiento de metadatos actualizados
+
+LIMITACIONES Y CONSIDERACIONES
+==============================
+
+LIMITACIONES TÉCNICAS
+--------------------
+- Requiere PDFs con texto extraíble (no solo imágenes)
+- Análisis limitado a primeras 5 páginas por eficiencia
+- Dependiente de la disponibilidad de la API de Google Gemini
+- Clasificación en español (puede configurarse para otros idiomas)
+
+LIMITACIONES DE CUOTA
+--------------------
+- APIs gratuitas tienen límites diarios (50 requests por día por API)
+- Sistema de rotación mitiga pero no elimina esta limitación
+- Para uso intensivo se recomienda APIs de pago
+
+RECOMENDACIONES DE USO
+=====================
+
+CONFIGURACIÓN ÓPTIMA
+-------------------
+- Lotes de 3-5 archivos para mejor rendimiento
+- Procesar en horarios de menor tráfico
+- Usar las 3 API keys para maximizar capacidad diaria
+- Revisar logs regularmente para detectar problemas
+
+PREPARACIÓN DE DATOS
+-------------------
+- Asegurar que PDFs tengan texto extraíble
+- Usar nombres de archivo descriptivos
+- Agrupar documentos similares para mejor clasificación
+- Hacer respaldos antes de reorganización masiva
+
+MONITOREO Y MANTENIMIENTO
+------------------------
+- Revisar logs de API para detectar agotamiento de cuotas
+- Verificar precisión de clasificaciones periódicamente
+- Actualizar clasificaciones manuales cuando sea necesario
+- Mantener respaldos de archivos de configuración
+
+EJEMPLO DE ESTRUCTURA FINAL
+===========================
+
+Después del procesamiento, una biblioteca típica se ve así:
+
+biblioteca_organizada_20240920_150000/
+├── Ciencias/
+│   ├── Matematicas/
+│   │   ├── Algebra/
+│   │   ├── Calculo/
+│   │   └── Estadistica/
+│   ├── Fisica/
+│   └── Quimica/
+├── Tecnologia/
+│   ├── Programacion/
+│   ├── Inteligencia_Artificial/
+│   └── Redes/
+├── Literatura/
+│   ├── Novela/
+│   ├── Poesia/
+│   └── Teatro/
+└── no_clasificados/
+
+Con archivos de reporte:
+- clasificacion_20240920_150000.json
+- clasificacion_20240920_150000.csv
+- logs/pdf_classifier_20240920_150000.log
+- logs/api_requests_20240920_150000.log
+
+Este sistema proporciona una solución completa y robusta para la gestión
+automática de bibliotecas digitales de documentos PDF.

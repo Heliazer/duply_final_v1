@@ -1,0 +1,13 @@
+# Archivos de cache de Python
+__pycache__/
+*.pyc
+
+# Archivos de resultados generados
+*.csv
+*.json
+
+# Carpeta de logs
+logs/
+
+# Entorno virtual
+.venv/
